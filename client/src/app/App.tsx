@@ -13,6 +13,7 @@ import { ActiveBookingPage } from "../pages/ActiveBookingPage";
 import { MyBookingsPage } from "../pages/MyBookingsPage";
 import { ProfilePage } from "../pages/ProfilePage";
 import { AdminActivity, AdminBookings, AdminOverview, AdminSimulation, AdminSpaces } from "../features/admin/AdminPages";
+import { RealtimeSync } from "../features/realtime/RealtimeSync";
 
 function HomeRedirect() {
   const { user, loading } = useAuth();
@@ -30,7 +31,15 @@ export function App() {
       </Route>
 
       <Route element={<RoleRoute role="USER" />}>
-        <Route path="/app" element={<UserLayout />}>
+        <Route
+          path="/app"
+          element={
+            <>
+              <RealtimeSync />
+              <UserLayout />
+            </>
+          }
+        >
           <Route index element={<Navigate to="/app/locations" replace />} />
           <Route path="locations" element={<LocationsPage />} />
           <Route path="locations/:locationId" element={<LocationDetailsPage />} />
