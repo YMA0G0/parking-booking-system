@@ -1,0 +1,120 @@
+// NOTE: enums on SQLite require Prisma >= 6.2.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum SpaceStatus {
+  AVAILABLE
+  OCCUPIED
+  CLOSED
+}
+
+enum BookingStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  role         Role          @default(USER)
+  createdAt    DateTime      @default(now())
+  car          Car?
+  bookings     Booking[]
+  activityLogs ActivityLog[]
+}
+
+model Car {
+  id       String    @id @default(cuid())
+  userId   String    @unique
+  name     String
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookings Booking[]
+}
+
+model ParkingLocation {
+  id        String         @id @default(cuid())
+  code      String         @unique
+  name      String
+  address   String
+  latitude  Float
+  longitude Float
+  isDemo    Boolean        @default(true) // demo data, not verified real-world locations
+  spaces    ParkingSpace[]
+  bookings  Booking[]
+}
+
+model ParkingSpace {
+  id         String          @id @default(cuid())
+  locationId String
+  spaceCode  String
+  status     SpaceStatus     @default(AVAILABLE)
+  location   ParkingLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  bookings   Booking[]
+
+  @@unique([locationId, spaceCode])
+  @@index([status])
+  @@index([locationId, status])
+}
+
+model Booking {
+  id                 String        @id @default(cuid())
+  userId             String
+  carId              String
+  spaceId            String
+  locationId         String
+  status             BookingStatus @default(ACTIVE)
+  startedAt          DateTime      @default(now()) // billing starts at confirmation time
+  endedAt            DateTime?
+  cancelledAt        DateTime?
+  durationSeconds    Int?
+  billableDays       Int?
+  dailyRateAtBooking Int // EGP snapshot; later rate changes never affect this booking
+  finalCost          Int? // null while ACTIVE and for CANCELLED (free); set on COMPLETED
+
+  // Historical snapshots so records stay readable if names change
+  carNameSnapshot      String
+  locationNameSnapshot String
+  spaceCodeSnapshot    String
+
+  // onDelete: Restrict everywhere -> history is preserved
+  user     User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  car      Car             @relation(fields: [carId], references: [id], onDelete: Restrict)
+  space    ParkingSpace    @relation(fields: [spaceId], references: [id], onDelete: Restrict)
+  location ParkingLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  @@index([userId, status])
+  @@index([spaceId, status])
+  @@index([status])
+  @@index([startedAt])
+  // "One ACTIVE booking per user / per space" is enforced by partial unique indexes in
+  // prisma/sql/active_booking_constraints.sql (Prisma cannot express partial indexes).
+}
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  metadata   String? // JSON string
+  createdAt  DateTime @default(now())
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+  @@index([actorId])
+}
