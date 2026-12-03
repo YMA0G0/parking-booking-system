@@ -1,8 +1,274 @@
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { bookingsApi } from "../api/bookings";
+import { queryKeys } from "../lib/query";
+import { useAuth } from "../features/auth/AuthContext";
+import { formatDateTime, formatDuration, formatEgp } from "../shared/format";
+import { errorMessage, serverMessage } from "../shared/errors";
+import { useActiveBookingClock } from "../features/active-booking/useActiveBookingClock";
+import { bookingPhase } from "../features/active-booking/phase";
+import { Button, EmptyState, ErrorState, LoadingState, Notice, StatusBadge } from "../shared/ui";
+import type { Booking } from "../shared/types";
+
+type PendingAction = "cancel" | "complete" | null;
+
 export function ActiveBookingPage() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [pendingAction, setPendingAction] = useState<PendingAction>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [completed, setCompleted] = useState<Booking | null>(null);
+  const [cancelled, setCancelled] = useState(false);
+
+  const activeQuery = useQuery({
+    queryKey: queryKeys.activeBooking,
+    queryFn: async () => (await bookingsApi.list("ACTIVE")).bookings[0] ?? null,
+    refetchInterval: 15_000,
+    enabled: !!user,
+  });
+
+  if (activeQuery.isLoading) return <LoadingState label="Loading your active booking…" />;
+
+  if (activeQuery.isError) {
+    return (
+      <ErrorState
+        message={`Couldn't load your active booking. ${errorMessage(activeQuery.error)}`}
+        onRetry={() => void activeQuery.refetch()}
+      />
+    );
+  }
+
+  const booking = activeQuery.data ?? null;
+
+  if (!booking) {
+    if (completed) return <CompleteSummary booking={completed} />;
+    return (
+      <section className="page">
+        {cancelled && <Notice tone="info">Your booking was cancelled. No charge was applied.</Notice>}
+        <EmptyState
+          title="No active booking"
+          description="You don't have a parking session in progress."
+          action={<Link className="btn btn--primary" to="/app/locations">Find a parking spot</Link>}
+        />
+      </section>
+    );
+  }
+
   return (
-    <section className="page">
+    <ActiveBookingView
+      booking={booking}
+      pendingAction={pendingAction}
+      actionError={actionError}
+      onRequestAction={(action) => {
+        setActionError(null);
+        setPendingAction(action);
+      }}
+      onDismiss={() => setPendingAction(null)}
+      onCancel={async () => {
+        setActionError(null);
+        try {
+          await bookingsApi.cancel(booking.id);
+          setPendingAction(null);
+          setCancelled(true);
+          await queryClient.invalidateQueries({ queryKey: queryKeys.bookings });
+          await queryClient.invalidateQueries({ queryKey: queryKeys.locations });
+          await activeQuery.refetch();
+        } catch (error) {
+          setActionError(actionFailure(error));
+          await activeQuery.refetch();
+        }
+      }}
+      onComplete={async () => {
+        setActionError(null);
+        try {
+          const { booking: finished } = await bookingsApi.complete(booking.id);
+          setPendingAction(null);
+          setCompleted(finished);
+          await queryClient.invalidateQueries({ queryKey: queryKeys.bookings });
+          await queryClient.invalidateQueries({ queryKey: queryKeys.locations });
+          await activeQuery.refetch();
+        } catch (error) {
+          setActionError(actionFailure(error));
+          await activeQuery.refetch();
+        }
+      }}
+    />
+  );
+}
+
+function actionFailure(error: unknown): string {
+  const server = serverMessage(error);
+  const friendly = errorMessage(error);
+  return server && server !== friendly ? `${friendly} (${server})` : friendly;
+}
+
+interface ActiveBookingViewProps {
+  booking: Booking;
+  pendingAction: PendingAction;
+  actionError: string | null;
+  onRequestAction: (action: Exclude<PendingAction, null>) => void;
+  onDismiss: () => void;
+  onCancel: () => Promise<void>;
+  onComplete: () => Promise<void>;
+}
+
+function ActiveBookingView({
+  booking,
+  pendingAction,
+  actionError,
+  onRequestAction,
+  onDismiss,
+  onCancel,
+  onComplete,
+}: ActiveBookingViewProps) {
+  const { correctedElapsedMs } = useActiveBookingClock(booking);
+  const headingToSpace = bookingPhase(correctedElapsedMs) === "HeadingToSpace";
+  const showCancel = booking.canCancel && headingToSpace;
+  const showComplete = booking.canComplete && !headingToSpace;
+
+  return (
+    <section className="page" style={{ minWidth: 0, overflowWrap: "anywhere" }}>
       <h1 className="page__title">My active booking</h1>
-      <p className="muted">Active booking, cancel and complete (owner: Agent D) — placeholder replaced in Wave 1.</p>
+
+      <div className="card stack">
+        <p>
+          <StatusBadge status={booking.status} />{" "}
+          <strong>{headingToSpace ? "Heading to space" : "Parked"}</strong>
+        </p>
+        <p className="muted">
+          Booking reference: <code style={{ overflowWrap: "anywhere" }}>{booking.id}</code>
+        </p>
+
+        <dl className="details">
+          <dt>Location</dt>
+          <dd>{booking.location.name}</dd>
+          <dt>Space</dt>
+          <dd>{booking.space.spaceCode}</dd>
+          <dt>Car</dt>
+          <dd>{booking.car.name}</dd>
+          <dt>Started</dt>
+          <dd>{formatDateTime(booking.startedAt)}</dd>
+          <dt>Live elapsed</dt>
+          <dd>{formatDuration(correctedElapsedMs)}</dd>
+          <dt>Estimated cost</dt>
+          <dd>{booking.estimatedCost === null ? "—" : formatEgp(booking.estimatedCost)}</dd>
+        </dl>
+
+        <p className="muted">
+          {headingToSpace
+            ? "You can cancel for free during the first 60 seconds."
+            : "Cancellation is no longer possible. Complete the booking when you return to your car."}
+        </p>
+
+        {actionError && (
+          <div className="notice notice--warning" role="alert">
+            {actionError}
+          </div>
+        )}
+
+        <div className="toolbar">
+          {showCancel && (
+            <Button variant="primary" onClick={() => onRequestAction("cancel")}>
+              Cancel booking
+            </Button>
+          )}
+          {showComplete && (
+            <Button variant="primary" onClick={() => onRequestAction("complete")}>
+              Complete booking
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {pendingAction === "cancel" && (
+        <ActionDialog
+          title="Cancel this booking?"
+          description="Cancellation is free, but only within the first 60 seconds. The 60th second is included."
+          confirmLabel="Yes, cancel booking"
+          onConfirm={onCancel}
+          onDismiss={onDismiss}
+        />
+      )}
+
+      {pendingAction === "complete" && (
+        <ActionDialog
+          title="Complete this booking?"
+          description="This ends your parking session. You are billed for each started 24-hour period; the cost is recorded, and no payment is processed here."
+          confirmLabel="Yes, complete booking"
+          onConfirm={onComplete}
+          onDismiss={onDismiss}
+        />
+      )}
+    </section>
+  );
+}
+
+function ActionDialog({
+  title,
+  description,
+  confirmLabel,
+  onConfirm,
+  onDismiss,
+}: {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  onConfirm: () => Promise<void>;
+  onDismiss: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const headingId = "action-dialog-title";
+  return (
+    <div className="card stack" role="dialog" aria-labelledby={headingId} style={{ marginTop: "1rem" }}>
+      <h2 id={headingId} className="card__title">{title}</h2>
+      <p>{description}</p>
+      <div className="toolbar">
+        <Button
+          variant="primary"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            void onConfirm().finally(() => setBusy(false));
+          }}
+        >
+          {busy ? "Working…" : confirmLabel}
+        </Button>
+        <Button variant="ghost" disabled={busy} onClick={onDismiss}>
+          Keep booking
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function CompleteSummary({ booking }: { booking: Booking }) {
+  return (
+    <section className="page stack">
+      <h1 className="page__title">Booking completed</h1>
+      <Notice tone="info">Your parking session has ended. No payment was processed.</Notice>
+      <div className="card stack">
+        <p><StatusBadge status={booking.status} /></p>
+        <dl className="details">
+          <dt>Location</dt>
+          <dd>{booking.location.name}</dd>
+          <dt>Space</dt>
+          <dd>{booking.space.spaceCode}</dd>
+          <dt>Started</dt>
+          <dd>{formatDateTime(booking.startedAt)}</dd>
+          <dt>Ended</dt>
+          <dd>{formatDateTime(booking.endedAt)}</dd>
+          <dt>Duration</dt>
+          <dd>{booking.durationSeconds === null ? "—" : formatDuration(booking.durationSeconds)}</dd>
+          <dt>Billable days</dt>
+          <dd>{booking.billableDays ?? "—"}</dd>
+          <dt>Daily rate</dt>
+          <dd>{formatEgp(booking.dailyRateAtBooking)}</dd>
+          <dt>Final cost</dt>
+          <dd>{booking.finalCost === null ? "—" : formatEgp(booking.finalCost)}</dd>
+        </dl>
+        <Link className="btn btn--primary" to="/app/locations">Book another space</Link>
+      </div>
     </section>
   );
 }

@@ -508,7 +508,7 @@ a {
   opacity: 0.85;
 }
 
-.space[aria-selected="true"] {
+.space[aria-pressed="true"] {
   outline: 3px solid var(--accent);
   outline-offset: 1px;
 }

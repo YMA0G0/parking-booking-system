@@ -18,7 +18,10 @@ function publishStatus(next: SocketStatus) {
 export function connectSocket(token: string): Socket {
   if (socket) {
     socket.auth = { token };
-    if (!socket.connected) socket.connect();
+    if (!socket.connected) {
+      publishStatus("connecting");
+      socket.connect();
+    }
     return socket;
   }
 

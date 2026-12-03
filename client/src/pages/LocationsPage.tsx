@@ -4,15 +4,12 @@ import { queryKeys, STALE_TIME } from "../lib/query";
 import { EmptyState, ErrorState, LoadingState, Notice, PageHeader } from "../shared/ui";
 import { errorMessage } from "../shared/errors";
 import { DEMO_DATA_NOTICE, LocationCard } from "../features/locations/LocationCard";
-import { useLocationSpaceEvents } from "../features/locations/useLocationSpaceEvents";
 
 /**
  * Parking location discovery (Phase 3, Agent B).
  * GET /api/locations -> { locations: Location[] }; real backend data only.
  */
 export function LocationsPage() {
-  useLocationSpaceEvents();
-
   const locationsQuery = useQuery({
     queryKey: queryKeys.locations,
     queryFn: locationsApi.list,
