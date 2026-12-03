@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { bookingsApi } from "../api/bookings";
@@ -124,8 +124,9 @@ function ActiveBookingView({
 }: ActiveBookingViewProps) {
   const { correctedElapsedMs } = useActiveBookingClock(booking);
   const headingToSpace = bookingPhase(correctedElapsedMs) === "HeadingToSpace";
-  const showCancel = booking.canCancel && headingToSpace;
-  const showComplete = booking.canComplete && !headingToSpace;
+  // Server eligibility is authoritative; the local phase only labels the view.
+  const showCancel = booking.canCancel;
+  const showComplete = booking.canComplete;
 
   return (
     <section className="page" style={{ minWidth: 0, overflowWrap: "anywhere" }}>
@@ -150,13 +151,13 @@ function ActiveBookingView({
           <dt>Started</dt>
           <dd>{formatDateTime(booking.startedAt)}</dd>
           <dt>Live elapsed</dt>
-          <dd>{formatDuration(correctedElapsedMs)}</dd>
+          <dd>{formatDuration(correctedElapsedMs / 1000)}</dd>
           <dt>Estimated cost</dt>
           <dd>{booking.estimatedCost === null ? "—" : formatEgp(booking.estimatedCost)}</dd>
         </dl>
 
         <p className="muted">
-          {headingToSpace
+          {booking.canCancel
             ? "You can cancel for free during the first 60 seconds."
             : "Cancellation is no longer possible. Complete the booking when you return to your car."}
         </p>
@@ -218,9 +219,26 @@ function ActionDialog({
   onDismiss: () => void;
 }) {
   const [busy, setBusy] = useState(false);
-  const headingId = "action-dialog-title";
+  const headingId = useId();
+  const ref = useRef<HTMLDivElement>(null);
+
+  // Move keyboard focus into the confirmation so the next Tab lands on its actions.
+  useEffect(() => {
+    ref.current?.focus();
+  }, []);
+
   return (
-    <div className="card stack" role="dialog" aria-labelledby={headingId} style={{ marginTop: "1rem" }}>
+    <div
+      ref={ref}
+      className="card stack"
+      role="dialog"
+      aria-labelledby={headingId}
+      tabIndex={-1}
+      style={{ marginTop: "1rem" }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && !busy) onDismiss();
+      }}
+    >
       <h2 id={headingId} className="card__title">{title}</h2>
       <p>{description}</p>
       <div className="toolbar">

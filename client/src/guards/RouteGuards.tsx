@@ -5,15 +5,6 @@ import type { Role } from "../shared/types";
 
 const homeFor = (role: Role) => (role === "ADMIN" ? "/admin" : "/app/locations");
 
-/** Guests are sent to /login; everyone else renders the nested routes. */
-export function ProtectedRoute() {
-  const { user, loading } = useAuth();
-  const location = useLocation();
-  if (loading) return <LoadingState label="Checking your session…" />;
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
-  return <Outlet />;
-}
-
 /** Requires an authenticated user with the given role; a wrong role is redirected home. */
 export function RoleRoute({ role }: { role: Role }) {
   const { user, loading } = useAuth();

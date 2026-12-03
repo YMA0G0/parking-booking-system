@@ -1,12 +1,28 @@
-# Parking Booking & Management System — Phase 1 (Foundation) + Phase 2 (Backend & Booking Engine)
+# Parking Booking & Management System — Phases 1–3
 
-> **Verification status: NOT RUN.** This code (Phases 1 and 2) was written in a sandbox with no network access, so
-> `npm install`, migrations, the seed, the servers, and the **Phase 2 test suite were never executed**. Nothing here is
-> claimed to pass. Follow "Verify" below to run the Phase 1 acceptance checks on your machine and
-> report any failures.
+> **Verification status (Phase 3):** backend **55/55 tests pass**, client **77/77 tests pass**, client lint
+> **0 errors**, TypeScript typecheck **clean**, and the production build succeeds. The full real-stack
+> integration script passes (see [`docs/phase3/USER_CLIENT.md`](docs/phase3/USER_CLIENT.md)).
+> Phase 1/2 sections below are kept as the historical foundation record.
 
 Local-first modular monolith: React + Vite (TypeScript) client, Express + Prisma + SQLite server,
-JWT + bcrypt auth, Socket.IO, Leaflet (dependency installed; map UI comes in Phase 2).
+JWT + bcrypt auth, Socket.IO, and Leaflet/OpenStreetMap. Phase 3 adds the complete mobile-first user client.
+
+## Phase 3 — User Client
+
+Pages: login, register, locations, map, location details/space grid, active booking (cancel/complete),
+booking history, and profile/car. All data comes from the real API and database; Admin Dashboard and
+Simulation remain Phase 4 stubs.
+
+```bash
+npm run dev          # server :4000 + client :5173
+cd client && npm test -- --run && npm run build
+cd ../server && npm test
+cd ../client && npm run e2e:phase3   # real backend must be running
+```
+
+Full route/component/API/socket documentation: [`docs/phase3/USER_CLIENT.md`](docs/phase3/USER_CLIENT.md).
+Phase 3 handoff and acceptance evidence: [`docs/phase3/HANDOFF_PHASE3.md`](docs/phase3/HANDOFF_PHASE3.md).
 
 ## Prerequisites
 Node.js 20+ (written against 22) and npm. Prisma must be **>= 6.2** (SQLite enum support).

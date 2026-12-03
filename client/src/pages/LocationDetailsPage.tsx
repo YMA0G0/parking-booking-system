@@ -37,6 +37,10 @@ export function LocationDetailsPage() {
     (isApiError(spacesQuery.error) && (spacesQuery.error.status === 404 || spacesQuery.error.code === "NOT_FOUND"));
   const location = locationQuery.data;
   const spaces = spacesQuery.data ?? [];
+  // Prefer the freshly fetched row so a space taken by someone else cannot stay "selected".
+  const currentSelectedSpace = selectedSpace
+    ? (spaces.find((space) => space.id === selectedSpace.id) ?? selectedSpace)
+    : null;
 
 
   const isLoading = locationQuery.isLoading || spacesQuery.isLoading;
@@ -69,7 +73,7 @@ export function LocationDetailsPage() {
   return (
     <section className="page stack">
       <p>
-        <Link to="/app/locations">← Back to locations</Link>
+        <Link to="/app/locations" className="back-link">← Back to locations</Link>
       </p>
 
       {isLoading && <LoadingState label="Loading location…" />}
@@ -102,10 +106,10 @@ export function LocationDetailsPage() {
                 onSelect={(space) => setSelectedSpace(space)}
               />
 
-              {selectedSpace && (
+              {currentSelectedSpace && (
                 <BookingConfirmation
                   location={location}
-                  space={selectedSpace}
+                  space={currentSelectedSpace}
                   onBack={() => setSelectedSpace(null)}
                 />
               )}

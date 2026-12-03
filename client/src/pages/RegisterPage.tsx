@@ -38,6 +38,7 @@ export function RegisterPage() {
       <form className="card auth stack" onSubmit={submit} noValidate>
         <TextField
           label="Name"
+          name="name"
           autoComplete="name"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -45,6 +46,7 @@ export function RegisterPage() {
         />
         <TextField
           label="Email"
+          name="email"
           type="email"
           autoComplete="email"
           value={email}
@@ -53,6 +55,7 @@ export function RegisterPage() {
         />
         <TextField
           label="Password"
+          name="password"
           type="password"
           autoComplete="new-password"
           hint="At least 8 characters."

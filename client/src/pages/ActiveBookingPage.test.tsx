@@ -53,6 +53,7 @@ describe("ActiveBookingPage", () => {
     expect(screen.getByText("Demo Garage – Downtown")).toBeVisible();
     expect(screen.getByText("S01")).toBeVisible();
     expect(screen.getByText("10 EGP")).toBeVisible();
+    expect(screen.getByText(/^\d+s$/)).toBeVisible();
     expect(screen.getByRole("button", { name: "Cancel booking" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Complete booking" })).not.toBeInTheDocument();
   });
@@ -82,6 +83,22 @@ describe("ActiveBookingPage", () => {
     renderPage();
 
     expect(await screen.findByText("Parked")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Complete booking" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Cancel booking" })).not.toBeInTheDocument();
+  });
+
+  it("follows server eligibility even when the local clock disagrees", async () => {
+    mockFetch((url) =>
+      url.includes("/api/bookings?status=ACTIVE")
+        ? jsonResponse({
+            bookings: [bookingWithElapsed(30_000, { canCancel: false, canComplete: true })],
+          })
+        : jsonResponse({}, 404)
+    );
+
+    renderPage();
+
+    expect(await screen.findByText("Heading to space")).toBeVisible();
     expect(screen.getByRole("button", { name: "Complete booking" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Cancel booking" })).not.toBeInTheDocument();
   });

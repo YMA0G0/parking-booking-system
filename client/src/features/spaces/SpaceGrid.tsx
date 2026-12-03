@@ -16,8 +16,8 @@ export interface SpaceGridProps {
 /**
  * CSS Grid of parking spaces. Every cell shows the space identifier plus a text status label
  * (colour is never the only signal). Only AVAILABLE spaces are selectable; OCCUPIED/CLOSED
- * cells are disabled and cannot be activated. Selected space is marked visibly
- * (`aria-pressed` + `aria-selected`).
+ * cells are disabled and cannot be activated. Selected space is marked visibly with
+ * `aria-pressed`.
  */
 export function SpaceGrid({ spaces, selectedSpaceId, onSelect }: SpaceGridProps) {
   return (

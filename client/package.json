@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "e2e:phase3": "node scripts/e2e-phase3.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",

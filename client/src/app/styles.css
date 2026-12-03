@@ -522,6 +522,29 @@ a {
   z-index: 0;
 }
 
+/* Leaflet's default 30px zoom controls are below the 44px touch target minimum. */
+.leaflet-control-zoom a.leaflet-control-zoom-in,
+.leaflet-control-zoom a.leaflet-control-zoom-out {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  font-size: 1.5rem;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* Attribution is legally required; keep its links tappable at 44px on touch screens. */
+.leaflet-control-attribution a {
+  display: inline-block;
+  min-height: 44px;
+  line-height: 44px;
+  padding: 0 2px;
+}
+
 /* ---------- Tabs ---------- */
 .tabs {
   display: flex;

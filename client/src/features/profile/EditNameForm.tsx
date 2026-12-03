@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { profileApi } from "../../api/profile";
 import { useAuth } from "../auth/AuthContext";
@@ -12,6 +12,11 @@ export function EditNameForm({ currentName }: { currentName: string }) {
   const queryClient = useQueryClient();
   const { updateUser } = useAuth();
   const [name, setName] = useState(currentName);
+
+  // Keep the field in sync when the server returns a normalised/side-effected name.
+  useEffect(() => {
+    setName(currentName);
+  }, [currentName]);
 
   const mutation = useMutation({
     mutationFn: (nextName: string) => profileApi.updateName(nextName),

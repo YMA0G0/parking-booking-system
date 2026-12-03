@@ -49,14 +49,6 @@ export function disconnectSocket(): void {
   publishStatus("disconnected");
 }
 
-export function getSocket(): Socket | null {
-  return socket;
-}
-
-export function getSocketStatus(): SocketStatus {
-  return status;
-}
-
 /** Subscribe to a socket event; returns an unsubscribe function. Safe before connect. */
 export function onSocket<T>(event: string, handler: (payload: T) => void): () => void {
   const current = socket;
@@ -75,15 +67,6 @@ export function onSocketConnect(handler: () => void): () => void {
   return () => {
     current.off("connect", handler);
   };
-}
-
-/** Join a public location room (space status updates for one location). */
-export function subscribeLocation(locationId: string): void {
-  socket?.emit("location:subscribe", locationId);
-}
-
-export function unsubscribeLocation(locationId: string): void {
-  socket?.emit("location:unsubscribe", locationId);
 }
 
 export function onSocketStatus(listener: (status: SocketStatus) => void): () => void {

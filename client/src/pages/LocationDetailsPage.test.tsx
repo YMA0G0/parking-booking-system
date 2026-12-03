@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import type { QueryClient } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { LocationDetailsPage } from "./LocationDetailsPage";
@@ -29,13 +30,13 @@ const spaces = [
   { id: "space-3", locationId: "loc-1", spaceCode: "S03", status: "CLOSED" },
 ];
 
-function renderDetails(authOverrides = {}) {
+function renderDetails(authOverrides = {}, queryClient?: QueryClient) {
   return renderWithAuth(
     <Routes>
       <Route path="/app/locations/:locationId" element={<LocationDetailsPage />} />
       <Route path="/app/active" element={<p>Active screen</p>} />
     </Routes>,
-    { route: "/app/locations/loc-1", auth: makeAuthState(authOverrides) }
+    { route: "/app/locations/loc-1", auth: makeAuthState(authOverrides), queryClient }
   );
 }
 
@@ -117,6 +118,36 @@ describe("LocationDetailsPage", () => {
 
     expect(await screen.findByText("Active screen")).toBeVisible();
     expect(posts).toBe(1);
+  });
+
+  it("disables confirmation when the selected space is taken by someone else", async () => {
+    let spaceCalls = 0;
+    mockFetch((url, init) => {
+      if (url.endsWith("/api/locations/loc-1")) return jsonResponse({ location });
+      if (url.endsWith("/api/locations/loc-1/spaces")) {
+        spaceCalls += 1;
+        const next = spaceCalls === 1
+          ? spaces
+          : spaces.map((space) => (space.id === "space-1" ? { ...space, status: "OCCUPIED" } : space));
+        return jsonResponse({ spaces: next });
+      }
+      if (url.endsWith("/api/bookings") && init?.method === "POST") {
+        return jsonResponse({ booking: makeBooking() }, 201);
+      }
+      return jsonResponse({}, 404);
+    });
+    const user = userEvent.setup();
+    const { queryClient } = renderDetails();
+
+    await user.click(await screen.findByRole("button", { name: /S01/ }));
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeEnabled();
+
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ["locations"] });
+    });
+
+    expect(await screen.findByText(/This space is no longer available/i)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled();
   });
 
   it("refuses to submit and explains when re-verification finds the space taken", async () => {

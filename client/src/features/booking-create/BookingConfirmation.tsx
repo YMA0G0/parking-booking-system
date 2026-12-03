@@ -7,7 +7,7 @@ import { useAuth } from "../auth/AuthContext";
 import { Button, Notice } from "../../shared/ui";
 import { formatEgp } from "../../shared/format";
 import type { Car, Location, Space } from "../../shared/types";
-import type { BookingError } from "./booking-error";
+import { NOT_AVAILABLE_MESSAGE, type BookingError } from "./booking-error";
 import { useCreateBooking } from "./useCreateBooking";
 
 const BOOKING_STARTS_IMMEDIATELY = "Booking starts immediately";
@@ -53,6 +53,7 @@ export function BookingConfirmation({ location, space, onBack }: BookingConfirma
 
   const booking = useCreateBooking(location.id, space.id);
   const { isBusy } = booking;
+  const isAvailable = space.status === "AVAILABLE";
 
   return (
     <section className="card stack booking-confirmation" aria-label="Confirm booking">
@@ -77,6 +78,10 @@ export function BookingConfirmation({ location, space, onBack }: BookingConfirma
 
       {noCar && <Notice tone="warning">{NO_CAR_MESSAGE}</Notice>}
 
+      {!isAvailable && booking.error?.kind !== "not-available" && (
+        <Notice tone="warning">{NOT_AVAILABLE_MESSAGE} Choose another space.</Notice>
+      )}
+
       {booking.error && <BookingErrorNotice error={booking.error} />}
 
       <div className="toolbar">
@@ -85,7 +90,7 @@ export function BookingConfirmation({ location, space, onBack }: BookingConfirma
         </Button>
         <Button
           variant="primary"
-          disabled={isBusy || noCar || carLoading}
+          disabled={isBusy || noCar || carLoading || !isAvailable}
           onClick={() => {
             void booking.confirm();
           }}

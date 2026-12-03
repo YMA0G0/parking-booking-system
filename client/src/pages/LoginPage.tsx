@@ -35,6 +35,7 @@ export function LoginPage() {
       <form className="card auth stack" onSubmit={submit} noValidate>
         <TextField
           label="Email"
+          name="email"
           type="email"
           autoComplete="username"
           value={email}
@@ -43,6 +44,7 @@ export function LoginPage() {
         />
         <TextField
           label="Password"
+          name="password"
           type="password"
           autoComplete="current-password"
           value={password}

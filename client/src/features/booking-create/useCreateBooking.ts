@@ -19,7 +19,6 @@ export interface UseCreateBookingResult {
   isBusy: boolean;
   /** Current booking error, or null. */
   error: BookingError | null;
-  clearError: () => void;
 }
 
 /**
@@ -118,14 +117,11 @@ export function useCreateBooking(locationId: string, spaceId: string): UseCreate
     }
   }, [isPending, mutation, refetchGrid, spaceId]);
 
-  const clearError = useCallback(() => setError(null), []);
-
   return {
     confirm,
     isPending,
     isVerifying,
     isBusy: isPending || isVerifying,
     error,
-    clearError,
   };
 }

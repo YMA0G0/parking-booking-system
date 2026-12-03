@@ -130,14 +130,14 @@ is present compare it, otherwise refetch).
 | `client/src/shared/types.ts` | Shared DTO/union types |
 | `client/src/app/App.tsx` | Router (all Phase 3 routes already registered) |
 | `client/src/features/auth/AuthContext.tsx` | Auth state (`user`, `loading`, `login`, `register`, `logout`, `sessionExpired`) |
-| `client/src/guards/RouteGuards.tsx` | `ProtectedRoute`, `RoleRoute`, `GuestRoute` |
+| `client/src/guards/RouteGuards.tsx` | `RoleRoute`, `GuestRoute` |
 | `client/src/layouts/UserLayout.tsx` | Mobile-first shell + 5-item navigation |
 | `client/src/shared/ui.tsx` | `LoadingState`, `ErrorState`, `EmptyState`, `StatusBadge`, `TextField` |
 | `client/src/shared/format.ts` | EGP, duration, datetime formatters |
 | `client/src/shared/leaflet.ts` | Leaflet default marker icon fix for Vite |
 | `client/src/api/*.ts` | Typed endpoint functions per domain |
 | `client/src/lib/query.ts` | `queryClient`, `queryKeys` |
-| `client/src/lib/socket.ts` | Socket singleton (`connectSocket`, `disconnectSocket`, `onSocket`, `subscribeLocation`) |
+| `client/src/lib/socket.ts` | Socket singleton (`connectSocket`, `disconnectSocket`, `onSocket`, `onSocketConnect`, `onSocketStatus`) |
 | `client/src/test/utils.tsx` | `renderWithProviders`, `mockFetch`/`jsonResponse`, `makeBooking` fixtures for tests |
 | `client/src/app/styles.css` | Design tokens + components. Extend; do not add a second styling system |
 
@@ -156,7 +156,7 @@ pages/layout stay untouched (Phase 4).
 | **E — history-and-profile** | `client/src/pages/MyBookingsPage.tsx`, `client/src/pages/ProfilePage.tsx`, `client/src/features/history/**`, `client/src/features/profile/**` |
 | **F — realtime-socket** | `client/src/lib/socket.ts`, `client/src/features/realtime/**`, `client/src/features/auth/AuthContext.tsx` (only the socket connect/disconnect calls, coordinated with A via `REQUESTS.md` if A changes it) |
 | **G — backend-gap-fixer** | **Not spawned: no backend gaps found** (see §7) |
-| **H — integration-and-e2e (Wave 2)** | temp e2e scripts under `scripts/phase3/`, `docs/phase3/E2E.md`; may edit any file to integrate |
+| **H — integration-and-e2e (Wave 2)** | `client/scripts/e2e-phase3.mjs` (run with `npm run e2e:phase3`), `docs/phase3/USER_CLIENT.md`; may edit any file to integrate |
 | **I — a11y-responsive-audit (Wave 2)** | any frontend file, one file at a time; commits frequently |
 | **J — reviewer (Wave 3)** | read-only |
 | **K — docs (Wave 3)** | `README.md`, `docs/**` (except other agents' in-flight files) |
